@@ -4,6 +4,8 @@
 #>
 $ErrorActionPreference = 'Continue'
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+# Keep this file ASCII-only: Windows PowerShell 5.1 reads BOM-less .ps1 as ANSI (CP932), corrupting Japanese literals.
+$MyDriveJa = (-join ([char[]](0x30DE, 0x30A4, 0x30C9, 0x30E9, 0x30A4, 0x30D6)))
 
 function Check-Cmd {
     param([string]$Name, [string[]]$VersionArgs = @("--version"))
@@ -20,9 +22,9 @@ Check-Cmd "node" @("--version")
 Check-Cmd "npm" @("--version")
 
 $driveFound = $null
-foreach ($letter in @("G", "H", "I", "D", "E", "F")) {
-    foreach ($sub in @("マイドライブ", "My Drive")) {
-        $cand = "${letter}:\${sub}"
+foreach ($base in @((Get-PSDrive -PSProvider FileSystem | ForEach-Object { $_.Root }) + $env:USERPROFILE)) {
+    foreach ($sub in @($MyDriveJa, "My Drive")) {
+        $cand = Join-Path $base $sub
         if (Test-Path -LiteralPath $cand) { $driveFound = $cand; break }
     }
     if ($driveFound) { break }
@@ -37,11 +39,11 @@ if (-not $driveFound) {
     } else {
         Write-Output "MISSING | ai_context | install https://github.com/dyussuca/ai-context-kit first"
     }
-    $vault = Join-Path $driveFound "ポケスリ"
+    $vault = Join-Path $driveFound (-join ([char[]](0x30DD, 0x30B1, 0x30B9, 0x30EA)))
     if (Test-Path -LiteralPath $vault) { Write-Output "EXISTS  | vault | $vault (copy new files only; never overwrite)" }
     else { Write-Output "NEW     | vault | will be created at $vault" }
     if (Test-Path -LiteralPath (Join-Path $driveFound "ai_context\topics\environment\channel_contexts.json")) {
-        Write-Output "INFO    | addon_discord | installed (offer a #ポケスリ channel in Step 5)"
+        Write-Output "INFO    | addon_discord | installed (offer a #pokesleep channel channel in Step 5)"
     }
 }
 $tool = Join-Path $env:USERPROFILE "pokesleep-tool"
